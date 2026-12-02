@@ -33,6 +33,32 @@ cd /home/qyw/WMP
 
 默认自由视角，鼠标可操作；`--follow_camera` 跟随首个机器人。GUI 训练按物理 200Hz、控制 50Hz、显示 10Hz 运行，实际墙钟速度取决于电脑。回放会按控制周期限速，渲染较慢时不会补跳物理步。4 环境满足算法初始化需求，分别放在不同地形列，减少画面中机器人重叠。
 
+### `wblwbl_dog_v1` 常用启动命令
+
+```bash
+conda activate wmp_lab
+cd /home/qyw/WMP
+
+# 1) 单独在 Isaac Lab GUI 中检查训练地形（总览 / 轮胎阵 / 高墙 / 平坦Gap）
+/home/qyw/miniconda3/envs/wmp_lab/bin/python /home/qyw/WMP/isaaclab_migration/scripts/view_mixed_terrain.py --task wblwbl_dog_v1
+/home/qyw/miniconda3/envs/wmp_lab/bin/python /home/qyw/WMP/isaaclab_migration/scripts/view_mixed_terrain.py --task wblwbl_dog_v1 --focus_type tire_array --focus_level 6
+/home/qyw/miniconda3/envs/wmp_lab/bin/python /home/qyw/WMP/isaaclab_migration/scripts/view_mixed_terrain.py --task wblwbl_dog_v1 --focus_type high_wall --focus_level 9
+/home/qyw/miniconda3/envs/wmp_lab/bin/python /home/qyw/WMP/isaaclab_migration/scripts/view_mixed_terrain.py --task wblwbl_dog_v1 --focus_type gap --focus_level 6
+
+# 2) 无头训练（4096 并行，20000 轮）
+./isaaclab_migration/run.sh --task wblwbl_dog_v1 --num_envs 4096 --iterations 20000 --headless \
+  --log_dir /home/qyw/WMP/isaaclab_migration/logs/wblwbl_dog_v1_wmp_v2_4096
+
+# 3) 若 4096 显存不足，可改用 2048 并行
+./isaaclab_migration/run.sh --task wblwbl_dog_v1 --num_envs 2048 --iterations 20000 --headless \
+  --log_dir /home/qyw/WMP/isaaclab_migration/logs/wblwbl_dog_v1_wmp_v2_2048
+
+# 4) 可视化回放检查点
+./isaaclab_migration/run.sh --task wblwbl_dog_v1 --play --num_envs 4 --seconds 0 --follow_camera \
+  --checkpoint /home/qyw/WMP/isaaclab_migration/logs/wblwbl_dog_v1_wmp_v2_4096/model_20000.pt \
+  --log_dir /home/qyw/WMP/isaaclab_migration/logs/wblwbl_dog_v1_play
+```
+
 ## 实际迁移范围
 
 - 使用官方 WMP 仓库附带的 A1 URDF 和网格。显式维护 FR、FL、RR、RL 的策略关节顺序，映射至 Lab 的关节索引。
@@ -46,21 +72,21 @@ cd /home/qyw/WMP
 
 ## 16GB 显存配置
 
-| 参数 | 原版 | 本机默认 |
-| --- | --- | --- |
-| 并行环境 | 4096 | 128 |
-| 深度相机 | 1024 | 128（每个环境都有实际几何深度） |
-| 图像 | 64×64 | 64×64 |
-| 控制周期 | 0.02s | 0.02s |
-| 世界模型批量×序列 | 16×64 | 2×16 |
-| 每迭代世界模型更新 | 10 | 1 |
-| 世界模型开始更新阈值 | 10000 | 256 |
-| AMP 预加载 | 2000000 | 100000 |
-| AMP replay | 1000000 | 100000 |
-| 深度预测器批量/更新次数 | 1024/1000 | 32/1 |
-| 地形难度行×类型列 | 10×20 | 10×20 |
-| 地形边界 | 25m | 5m |
-| 轨迹数据存储 | GPU+CPU | CPU，采样后传GPU |
+| 参数                    | 原版      | 本机默认                        |
+| ----------------------- | --------- | ------------------------------- |
+| 并行环境                | 4096      | 128                             |
+| 深度相机                | 1024      | 128（每个环境都有实际几何深度） |
+| 图像                    | 64×64    | 64×64                          |
+| 控制周期                | 0.02s     | 0.02s                           |
+| 世界模型批量×序列      | 16×64    | 2×16                           |
+| 每迭代世界模型更新      | 10        | 1                               |
+| 世界模型开始更新阈值    | 10000     | 256                             |
+| AMP 预加载              | 2000000   | 100000                          |
+| AMP replay              | 1000000   | 100000                          |
+| 深度预测器批量/更新次数 | 1024/1000 | 32/1                            |
+| 地形难度行×类型列      | 10×20    | 10×20                          |
+| 地形边界                | 25m       | 5m                              |
+| 轨迹数据存储            | GPU+CPU   | CPU，采样后传GPU                |
 
 保持原版世界模型网络宽度、PPO网络、AMP判别器和PPO更新轮数。小批量降低显存及单次计算，不保证相同样本效率。所有128个环境均有实际几何深度，因此保留深度预测器训练但无需为无相机环境合成图像。
 
@@ -149,19 +175,19 @@ python isaaclab_migration/scripts/record_checkpoints.py \
 
 2026-10-18 使用第 6 级间隙地形、0.5 m/s 前进指令、1000 步（20 秒仿真）回放了全部保存检查点。视频在 5 或 10 帧/秒下均为 20 秒，镜头持续跟随首个机器人。下表的“最远前进”和“重置”来自对应 `log/state.csv`，表示一次仿真结果，适合查看训练阶段趋势，不是统计成功率。
 
-| 迭代检查点 | 视频 | 最远前进 | 首个机器人重置 |
-| ---: | --- | ---: | ---: |
-| 1 | [preview.mp4](outputs/paper_2048_checkpoints/model_1/preview.mp4) | -0.41 m | 0 |
-| 1001 | [preview.mp4](outputs/paper_2048_checkpoints/model_1001/preview.mp4) | 2.06 m | 2 |
-| 2001 | [preview.mp4](outputs/paper_2048_checkpoints/model_2001/preview.mp4) | 2.33 m | 4 |
-| 3001 | [preview.mp4](outputs/paper_2048_checkpoints/model_3001/preview.mp4) | 4.44 m | 2 |
-| 4001 | [preview.mp4](outputs/paper_2048_checkpoints/model_4001/preview.mp4) | 11.65 m | 0 |
-| 5001 | [preview.mp4](outputs/paper_2048_checkpoints/model_5001/preview.mp4) | 10.67 m | 0 |
-| 6001 | [preview.mp4](outputs/paper_2048_checkpoints/model_6001/preview.mp4) | 10.37 m | 1 |
-| 7001 | [preview.mp4](outputs/paper_2048_checkpoints/model_7001/preview.mp4) | 10.80 m | 0 |
-| 8001 | [preview.mp4](outputs/paper_2048_checkpoints/model_8001/preview.mp4) | 10.07 m | 0 |
-| 9001 | [preview.mp4](outputs/paper_2048_checkpoints/model_9001/preview.mp4) | 11.65 m | 0 |
-| 10000 | [preview.mp4](outputs/paper_2048_checkpoints/model_10000/preview.mp4) | 11.08 m | 0 |
+| 迭代检查点 | 视频                                                                 | 最远前进 | 首个机器人重置 |
+| ---------: | -------------------------------------------------------------------- | -------: | -------------: |
+|          1 | [preview.mp4](outputs/paper_2048_checkpoints/model_1/preview.mp4)     |  -0.41 m |              0 |
+|       1001 | [preview.mp4](outputs/paper_2048_checkpoints/model_1001/preview.mp4)  |   2.06 m |              2 |
+|       2001 | [preview.mp4](outputs/paper_2048_checkpoints/model_2001/preview.mp4)  |   2.33 m |              4 |
+|       3001 | [preview.mp4](outputs/paper_2048_checkpoints/model_3001/preview.mp4)  |   4.44 m |              2 |
+|       4001 | [preview.mp4](outputs/paper_2048_checkpoints/model_4001/preview.mp4)  |  11.65 m |              0 |
+|       5001 | [preview.mp4](outputs/paper_2048_checkpoints/model_5001/preview.mp4)  |  10.67 m |              0 |
+|       6001 | [preview.mp4](outputs/paper_2048_checkpoints/model_6001/preview.mp4)  |  10.37 m |              1 |
+|       7001 | [preview.mp4](outputs/paper_2048_checkpoints/model_7001/preview.mp4)  |  10.80 m |              0 |
+|       8001 | [preview.mp4](outputs/paper_2048_checkpoints/model_8001/preview.mp4)  |  10.07 m |              0 |
+|       9001 | [preview.mp4](outputs/paper_2048_checkpoints/model_9001/preview.mp4)  |  11.65 m |              0 |
+|      10000 | [preview.mp4](outputs/paper_2048_checkpoints/model_10000/preview.mp4) |  11.08 m |              0 |
 
 最终策略在其他地形的录像也保存在 `outputs/paper_2048_{climb,tilt,crawl}/model_10000/preview.mp4`。这次单次回放结果：攀爬地形最远 4.68 m、重置 1 次；倾斜通道最远 5.15 m、重置 1 次；低矮通道最远 10.25 m、没有重置。每个目录都有对应 `log/state.csv` 和 `log/validation.json`。
 
@@ -227,6 +253,7 @@ cd /home/qyw/WMP
 ```
 
 在预览面板选择类型、0–9级并点击聚焦，可对比课程变化。确认地形后再使用 `run.sh --terrain robocon --competition_stage learn` 开始训练。
+
 ### 手动录制每 300 轮的赛道回放
 
 训练仍按每 300 轮保存检查点。需要回放时，在系统终端执行：

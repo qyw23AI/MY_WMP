@@ -39,9 +39,14 @@ class WMPEnv(DirectRLEnv):
         self.contact_ids=[self.contacts.body_names.index(n) for n in self.robot.body_names]
         from isaaclab.utils.math import quat_mul, quat_from_euler_xyz
         pose_ids=self.camera_env_ids
-        self.camera_pitch=torch_rand_float(-5.,5.,(len(pose_ids),),self.device)*math.pi/180
-        zero=torch.zeros_like(self.camera_pitch)
-        orientation=quat_mul(self.robot.data.root_quat_w[pose_ids],quat_from_euler_xyz(zero,self.camera_pitch,zero))
+        depth_cfg=cfg.legacy.depth
+        y_lo,y_hi=depth_cfg.y_angle
+        x_lo,x_hi=getattr(depth_cfg,'x_angle',(0.,0.))
+        z_lo,z_hi=getattr(depth_cfg,'z_angle',(0.,0.))
+        self.camera_pitch=torch_rand_float(float(y_lo),float(y_hi),(len(pose_ids),),self.device)*math.pi/180
+        roll=torch_rand_float(float(x_lo),float(x_hi),(len(pose_ids),),self.device)*math.pi/180
+        yaw=torch_rand_float(float(z_lo),float(z_hi),(len(pose_ids),),self.device)*math.pi/180
+        orientation=quat_mul(self.robot.data.root_quat_w[pose_ids],quat_from_euler_xyz(roll,self.camera_pitch,yaw))
         if self.cfg.camera_backend=='raycast':
             self.camera.set_world_poses(orientations=orientation,env_ids=pose_ids,convention='world')
         else:self.camera.set_world_poses(orientations=orientation,convention='world')
@@ -55,6 +60,7 @@ class WMPEnv(DirectRLEnv):
         self.depth_age=torch.zeros(len(self.camera_env_ids),device=self.device,dtype=torch.long)
         print('WMP policy joints',names,'Lab indices',self.joint_ids,flush=True)
     def _setup_scene(self):
+        _,_,_,self.root_link_name=asset_contract(self.cfg.legacy)
         count=self.cfg.legacy.depth.camera_num_envs
         proportions=self.cfg.legacy.terrain.terrain_proportions
         from .competition import column_types, COMPETITION_TYPES
@@ -95,12 +101,13 @@ class WMPEnv(DirectRLEnv):
         material.func('/World/ground/viewerMaterial',material)
         sim_utils.bind_visual_material('/World/ground','/World/ground/viewerMaterial')
         cache=UsdGeom.XformCache()
-        base=self.sim.stage.GetPrimAtPath('/World/envs/env_0/Robot/base')
+        base=self.sim.stage.GetPrimAtPath(f'/World/envs/env_0/Robot/{self.root_link_name}')
         hidden=[]
+        cam_pos_arr=np.array(c.depth.position,dtype=float)
         for prim in list(Usd.PrimRange(root,Usd.TraverseInstanceProxies())):
-            if prim.GetTypeName()=='Cube' and '/base/visuals/' in str(prim.GetPath()):
+            if prim.GetTypeName()=='Cube' and f'/{self.root_link_name}/visuals/' in str(prim.GetPath()):
                 local=cache.ComputeRelativeTransform(prim,base)[0].ExtractTranslation()
-                if np.linalg.norm(np.array(local)-np.array([.27,0.,.03]))<1e-5:
+                if np.linalg.norm(np.array(local)-cam_pos_arr)<1e-5:
                     if prim.IsInstanceProxy():
                         # Edit the shared visual source once; keep base visuals/collisions instanced.
                         spec=prim.GetPrimStack()[0]
@@ -108,35 +115,44 @@ class WMPEnv(DirectRLEnv):
                         attr.default='invisible'
                     else:UsdGeom.Imageable(prim).MakeInvisible()
                     hidden.append(str(prim.GetPath()))
-        if len(hidden)!=1:raise RuntimeError(f'Expected one camera marker, got {hidden}')
-        print('HIDDEN_CAMERA_VISUAL',hidden,flush=True)
+        if self.root_link_name=='base' and len(hidden)!=1:raise RuntimeError(f'Expected one camera marker, got {hidden}')
+        if hidden:print('HIDDEN_CAMERA_VISUAL',hidden,flush=True)
         self.scene.clone_environments(copy_from_source=False); self.scene.filter_collisions(global_prim_paths=['/World/ground'])
         # ROS optical axes: camera +Z points forward along robot +X, +Y down.
+        cam_pos=tuple(float(v) for v in c.depth.position)
+        fov_deg=float(c.depth.horizontal_fov)
+        h_img,w_img=int(c.depth.resized[0]),int(c.depth.resized[1])
+        near_clip=max(.01,float(c.depth.near_clip))
+        far_clip=float(c.depth.far_clip)
+        aperture=2*24.*math.tan(math.radians(fov_deg)/2)
+        update_period=float(c.depth.update_interval*c.sim.dt*c.control.decimation)
         if self.cfg.camera_backend=='rtx':
             from isaaclab.utils.math import convert_camera_frame_orientation_convention
-            cam_asset=sim_utils.PinholeCameraCfg(focal_length=24.,horizontal_aperture=2*24*math.tan(math.radians(58)/2),clipping_range=(.01,2.))
+            cam_asset=sim_utils.PinholeCameraCfg(focal_length=24.,horizontal_aperture=aperture,clipping_range=(near_clip,far_clip))
             cam_asset.vertical_aperture=cam_asset.horizontal_aperture
             rot=convert_camera_frame_orientation_convention(torch.tensor([[.5,-.5,.5,-.5]]),origin='ros',target='opengl')[0].cpu().numpy()
             for env_id in chosen:
-                cam_asset.func(f'/World/envs/env_{env_id}/Robot/base/depth_camera',cam_asset,translation=(.27,0.,.03),orientation=rot)
+                cam_prim=f'/World/envs/env_{env_id}/Robot/{self.root_link_name}/depth_camera'
+                if not self.sim.stage.GetPrimAtPath(cam_prim).IsValid():
+                    cam_asset.func(cam_prim,cam_asset,translation=cam_pos,orientation=rot)
             camera_match='.*' if count==self.num_envs else '('+'|'.join(map(str,chosen.tolist()))+')'
-            cam_cfg=TiledCameraCfg(prim_path=f'/World/envs/env_{camera_match}/Robot/base/depth_camera',update_period=.1,
-                height=64,width=64,data_types=['distance_to_image_plane'],
+            cam_cfg=TiledCameraCfg(prim_path=f'/World/envs/env_{camera_match}/Robot/{self.root_link_name}/depth_camera',update_period=update_period,
+                height=h_img,width=w_img,data_types=['distance_to_image_plane'],
                 spawn=None,
-                offset=TiledCameraCfg.OffsetCfg(pos=(.27,0.,.03),rot=(.5,-.5,.5,-.5),convention='ros'))
+                offset=TiledCameraCfg.OffsetCfg(pos=cam_pos,rot=(.5,-.5,.5,-.5),convention='ros'))
             self.camera=TiledCamera(cam_cfg)
         else:
             # Full 3-D triangle mesh rays include gaps, overhead crawl bars and tilt walls.
             # Restrict to terrain to prevent overlapping parallel robots contaminating images.
-            cam_cfg=RayCasterCameraCfg(prim_path='/World/envs/env_.*/Robot/base',update_period=.1,
+            cam_cfg=RayCasterCameraCfg(prim_path=f'/World/envs/env_.*/Robot/{self.root_link_name}',update_period=update_period,
                 mesh_prim_paths=['/World/ground'],max_distance=100.,data_types=['distance_to_image_plane'],
-                offset=RayCasterCameraCfg.OffsetCfg(pos=(.27,0.,.03),rot=(.5,-.5,.5,-.5),convention='ros'),
-                pattern_cfg=patterns.PinholeCameraPatternCfg(focal_length=24.,horizontal_aperture=2*24*math.tan(math.radians(58)/2),height=64,width=64))
+                offset=RayCasterCameraCfg.OffsetCfg(pos=cam_pos,rot=(.5,-.5,.5,-.5),convention='ros'),
+                pattern_cfg=patterns.PinholeCameraPatternCfg(focal_length=24.,horizontal_aperture=aperture,height=h_img,width=w_img))
             self.camera=CameraSubsetRayCaster(cam_cfg,self.camera_env_ids,self.num_envs)
             print('RAYCAST_ACTIVE_CAMERAS',count,'/',self.num_envs,flush=True)
         self.scene.sensors['depth_camera']=self.camera
         if self.cfg.camera_backend=='rtx':
-            camera_paths=sim_utils.find_matching_prim_paths('/World/envs/env_.*/Robot/base/depth_camera')
+            camera_paths=sim_utils.find_matching_prim_paths(f'/World/envs/env_.*/Robot/{self.root_link_name}/depth_camera')
             print('RTX_CLONED_CAMERA_PRIMS',len(camera_paths),camera_paths[:3],flush=True)
         light=sim_utils.DomeLightCfg(intensity=1500.,color=(.75,.75,.75)); light.func('/World/Light',light)
     def sync_state(self,c,joints_only=False):
@@ -154,7 +170,7 @@ class WMPEnv(DirectRLEnv):
         self.robot.write_root_pose_to_sim(pose,env_ids=ids); self.robot.write_root_velocity_to_sim(state[:,7:13],env_ids=ids)
     def randomize_properties(self):
         c=self.core; view=self.robot.root_physx_view; ids=torch.arange(self.num_envs,dtype=torch.int32,device='cpu')
-        masses=view.get_masses().clone(); original=masses.clone(); base=self.robot.body_names.index('base')
+        masses=view.get_masses().clone(); original=masses.clone(); base=self.robot.body_names.index(self.root_link_name)
         masses[:,base]+=c.randomized_added_masses[:,0].cpu()
         other=[i for i in range(self.robot.num_bodies) if i!=base]
         masses[:,other]*=torch_rand_float(*c.cfg.domain_rand.link_mass_range,(self.num_envs,len(other)),'cpu')
@@ -190,18 +206,20 @@ class WMPEnv(DirectRLEnv):
     def _get_observations(self):
         c=self.core; self.sync_state(c); c.measured_heights=c._get_heights(); c.measured_forward_heights=c._get_forward_heights()
         c.compute_observations(); c.obs_buf=c.obs_buf.clamp(-100,100); c.privileged_obs_buf=c.privileged_obs_buf.clamp(-100,100)
-        if c.global_counter%5==0:
+        interval=c.cfg.depth.update_interval
+        if c.global_counter%interval==0:
             raw=self.camera.data.output['distance_to_image_plane'][...,0]
             if self.cfg.camera_backend=='raycast':raw=raw[self.camera_env_ids]
-            depth=torch.nan_to_num(raw,nan=2.,posinf=2.,neginf=0.).clamp(0,2)/2-.5
-            fresh=self.depth_age<5
-            c.depth_buffer[fresh]=depth[fresh,None].expand(-1,2,-1,-1)
+            near_c,far_c=float(c.cfg.depth.near_clip),float(c.cfg.depth.far_clip)
+            depth=(torch.nan_to_num(raw,nan=far_c,posinf=far_c,neginf=near_c).clamp(near_c,far_c)-near_c)/(far_c-near_c)-.5
+            fresh=self.depth_age<interval
+            c.depth_buffer[fresh]=depth[fresh,None].expand(-1,c.cfg.depth.buffer_len,-1,-1)
             c.depth_buffer[~fresh]=torch.stack((c.depth_buffer[~fresh,-1],depth[~fresh]),1)
         self.depth_age+=1
         c.last_last_actions.copy_(c.last_actions); c.last_actions.copy_(c.actions); c.last_dof_pos.copy_(c.dof_pos); c.last_dof_vel.copy_(c.dof_vel); c.last_torques.copy_(c.torques); c.last_root_vel.copy_(c.root_states[:,7:13])
         self.extras=c.extras; self.extras['time_outs']=c.time_out_buf.clone()
-        self.extras['depth']=c.depth_buffer[:,-2].clone() if c.global_counter%5==0 else None
-        assert c.obs_buf.shape==(self.num_envs,285),c.obs_buf.shape
+        self.extras['depth']=c.depth_buffer[:,-2].clone() if c.global_counter%interval==0 else None
+        assert c.obs_buf.shape==(self.num_envs,c.cfg.env.num_observations),c.obs_buf.shape
         return {'policy':c.obs_buf,'critic':c.privileged_obs_buf}
 
 class Adapter:
@@ -213,6 +231,10 @@ class Adapter:
             kinds=env.terrain.column_types
             self.depth_index_without_crawl_tilt=np.array([i for i in self.depth_index
                 if kinds[int(env.core.terrain_types[i])] not in ('tilt','crawl')],dtype=np.int64)
+        elif env.terrain is not None and len(env.cfg.legacy.terrain.terrain_proportions)>10:
+            kinds=env.terrain.column_types
+            self.depth_index_without_crawl_tilt=np.array([i for i in self.depth_index
+                if kinds[int(env.core.terrain_types[i])] not in ('tilt','crawl','roughflat')],dtype=np.int64)
         else:
             self.depth_index_without_crawl_tilt=self.depth_index[self.depth_index<env.core.tilt_start_idx]
     @property

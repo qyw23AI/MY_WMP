@@ -66,6 +66,7 @@ class Terrain:
         self.height_field_raw = np.zeros((self.tot_rows, self.tot_cols), dtype=np.int16)
         self.added_trimesh = None
         self.competition_cells = {}
+        self._mixed_height_overlays = []
         from .competition import column_types
         self.column_types = column_types(cfg)
         if cfg.curriculum:
@@ -94,6 +95,12 @@ class Terrain:
                     (self.vertices, self.triangles),
                     self.added_trimesh,
                 )
+
+            if self._mixed_height_overlays:
+                # Populate heightsamples after convert_heightfield_to_trimesh so crisp added_trimesh
+                # obstacles are accurately reflected in height queries without duplicating mesh faces.
+                self.heightsamples = self.height_field_raw.copy()
+                self._apply_mixed_height_overlays()
 
             half_edge_width = int(1)
             structure = np.ones((half_edge_width * 2 + 1, 1))
@@ -148,14 +155,14 @@ class Terrain:
                                            length=self.width_per_env_pixels,
                                            vertical_scale=self.cfg.vertical_scale,
                                            horizontal_scale=self.cfg.horizontal_scale)
-        from .competition import COMPETITION_TYPES, make_course, course_mesh, tile_center, level_count
+        from .competition import COMPETITION_TYPES, make_course, course_mesh, tile_center, level_count, TIRE_HEIGHTS, WALL_HEIGHTS, ring_mesh
         kind = self.column_types[j]
         if getattr(self.cfg, 'competition', False):
             # The shared grid has 15 rows when plum courses are present. Other
             # lanes keep ten levels and never use or populate the extra cells.
             if i >= level_count(kind):return terrain
             if kind not in COMPETITION_TYPES:difficulty = i / level_count(kind)
-        if kind in COMPETITION_TYPES:
+        if getattr(self.cfg, 'competition', False) and kind in COMPETITION_TYPES:
             if self.cfg.num_rows < level_count(kind):
                 raise ValueError(f'{kind} requires {level_count(kind)} terrain rows')
             course = make_course(kind, i)
@@ -167,6 +174,32 @@ class Terrain:
             v, f = course_mesh(course)
             v[:, :2] += np.asarray(tile_center(i, j, self.env_length, self.env_width)) + self.cfg.border_size
             self.added_trimesh = (v, f) if self.added_trimesh is None else trimesh.combine_trimeshes(self.added_trimesh, (v, f))
+            return terrain
+        if kind == 'tire_array':
+            level_idx = min(int(i), len(TIRE_HEIGHTS) - 1)
+            tire_h = float(TIRE_HEIGHTS[level_idx])
+            tire_array_terrain(terrain, corridor_half_width=0.60)
+            cx = (i + 0.5) * self.env_length + self.cfg.border_size + 2.6
+            cy = (j + 0.5) * self.env_width + self.cfg.border_size
+            for ry in (-0.275, 0.275):
+                for rx in (-0.825, -0.275, 0.275, 0.825):
+                    rv, rf = ring_mesh(cx + rx, cy + ry, tire_h)
+                    self.added_trimesh = (rv, rf) if self.added_trimesh is None else trimesh.combine_trimeshes(self.added_trimesh, (rv, rf))
+            self._mixed_height_overlays.append(('tire_array', cx, cy, tire_h))
+            return terrain
+        if kind == 'high_wall':
+            level_idx = min(int(i), len(WALL_HEIGHTS) - 1)
+            wall_h = float(WALL_HEIGHTS[level_idx])
+            terrain.height_field_raw[:, :] = 0
+            cx = (i + 0.5) * self.env_length + self.cfg.border_size
+            cy = (j + 0.5) * self.env_width + self.cfg.border_size
+            for dx in (-2.0, 2.0):
+                wv, wf = trimesh.box_trimesh(
+                    np.array([0.08, self.env_width, wall_h], dtype=np.float32),
+                    np.array([cx + dx, cy, wall_h / 2.0], dtype=np.float32),
+                )
+                self.added_trimesh = (wv, wf) if self.added_trimesh is None else trimesh.combine_trimeshes(self.added_trimesh, (wv, wf))
+            self._mixed_height_overlays.append(('high_wall', cx, cy, wall_h))
             return terrain
         amplitude = 0.1 + 0.2 * difficulty
         slope = difficulty * 0.4
@@ -205,8 +238,9 @@ class Terrain:
                                                  downsampled_scale=0.2)
         elif choice < self.proportions[5]:
             gap_terrain(terrain, gap_size=gap_size, platform_size=4.)
-            terrain_utils.random_uniform_terrain(terrain, min_height=-0.05, max_height=0.05, step=0.005,
-                                                 downsampled_scale=0.2)
+            if not getattr(self.cfg, 'flat_gap', False):
+                terrain_utils.random_uniform_terrain(terrain, min_height=-0.05, max_height=0.05, step=0.005,
+                                                     downsampled_scale=0.2)
         elif choice < self.proportions[6]:
             climb_terrain(terrain, depth=pit_depth, platform_size=4.)
             terrain_utils.random_uniform_terrain(terrain, min_height=-0.05, max_height=0.05, step=0.005,
@@ -371,6 +405,42 @@ class Terrain:
 
 
 
+    def _apply_mixed_height_overlays(self):
+        """Write heightsamples values for mixed-mode added_trimesh obstacles (tire_array, high_wall)."""
+        from .competition import tire_z_fraction
+        hs = self.cfg.horizontal_scale
+        vs = self.cfg.vertical_scale
+        for kind, cx, cy, h in self._mixed_height_overlays:
+            h_units = int(round(h / vs))
+            if kind == 'high_wall':
+                half_y = int(round((self.env_width * 0.5) / hs))
+                y0 = max(0, int(round(cy / hs)) - half_y)
+                y1 = min(self.tot_cols, int(round(cy / hs)) + half_y + 1)
+                for dx in (-2.0, 2.0):
+                    ix = min(self.tot_rows - 1, max(0, int(round((cx + dx) / hs))))
+                    self.heightsamples[ix, y0:y1] = np.maximum(self.heightsamples[ix, y0:y1], h_units)
+            elif kind == 'tire_array':
+                for ry in (-0.275, 0.275):
+                    for rx in (-0.825, -0.275, 0.275, 0.825):
+                        rcx, rcy = cx + rx, cy + ry
+                        x0 = max(0, int(np.floor((rcx - 0.28) / hs)))
+                        x1 = min(self.tot_rows, int(np.ceil((rcx + 0.28) / hs)) + 1)
+                        y0 = max(0, int(np.floor((rcy - 0.28) / hs)))
+                        y1 = min(self.tot_cols, int(np.ceil((rcy + 0.28) / hs)) + 1)
+                        gx = np.arange(x0, x1) * hs - rcx
+                        gy = np.arange(y0, y1) * hs - rcy
+                        xx, yy = np.meshgrid(gx, gy, indexing='ij')
+                        rad = np.hypot(xx, yy)
+                        ang = np.arctan2(yy, xx)
+                        valid = (rad >= 0.165) & (rad <= 0.275)
+                        if not valid.any():
+                            continue
+                        beta = np.arccos(np.clip((rad[valid] - 0.22) / 0.055, -1.0, 1.0))
+                        z_vals = np.rint(h * tire_z_fraction(ang[valid], beta) / vs).astype(np.int16)
+                        patch = self.heightsamples[x0:x1, y0:y1]
+                        patch[valid] = np.maximum(patch[valid], z_vals)
+
+
 def gap_terrain(terrain, gap_size, platform_size=1.):
     gap_size = int(gap_size / terrain.horizontal_scale)
     platform_size = int(platform_size / terrain.horizontal_scale)
@@ -391,6 +461,16 @@ def gap_terrain(terrain, gap_size, platform_size=1.):
     terrain.height_field_raw[x5:x3, y1: y2] = 0
     terrain.height_field_raw[x1: x2, y1: y2] = 0
     terrain.height_field_raw[x4:, y1: y2] = 0
+
+
+def tire_array_terrain(terrain, corridor_half_width=0.60):
+    """Flat central tire-array corridor flanked by -5 m side trenches, matching gap_terrain."""
+    center_y = terrain.width // 2
+    half_px = int(round(corridor_half_width / terrain.horizontal_scale))
+    y1 = max(0, center_y - half_px)
+    y2 = min(terrain.width, center_y + half_px + 1)
+    terrain.height_field_raw[:, :] = -1000
+    terrain.height_field_raw[:, y1:y2] = 0
 
 def climb_terrain(terrain, depth, platform_size=1.):
     depth = int(depth / terrain.vertical_scale)

@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Processed from SolidWorks URDF export (gogowblwbl.urdf.原) following wblwbl_dog_v1 conventions:
+     - Root link renamed body -> base_link; leg order unified to RR, RL, FR, FL
+     - Hip joint origins shifted to true Go1 hip motor shafts (y=+-0.050m) with compensating link/thigh offsets
+     - All joint axes unified: hip=(1,0,0), thigh=(0,1,0), calf=(0,1,0)
+     - Joint limits & Go1 actuator limits applied (effort=23.7 N*m, velocity=30 rad/s)
+     - Collision meshes simplified to primitives (base box, thigh/calf boxes, foot spheres; hip collision removed) -->
+<robot name="gogowblwbl">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.03067 -0.00039038 0.0097491" rpy="0 0 0" />
+      <mass value="5.5468" />
+      <inertia ixx="0.023536" ixy="0.00016272" ixz="-0.008605" iyy="0.11547" iyz="0.00010557" izz="0.1215" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/body.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.004 0 0.0065" rpy="0 0 0" />
+      <geometry>
+        <box size="0.280 0.214 0.138" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="RR_hip">
+    <inertial>
+      <origin xyz="-0.0545952072982 -0.010966 -0.00010416" rpy="0 0 0" />
+      <mass value="0.58403" />
+      <inertia ixx="0.00038588" ixy="-2.47E-06" ixz="-6.08E-06" iyy="0.00072518" iyz="7.8E-07" izz="0.00045279" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.0584285072982 -0.0301 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RR_hip.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RR_hip_joint" type="revolute">
+    <origin xyz="-0.141604411302 -0.0499953185033 0.00650273944653" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="RR_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.186823891356" upper="0.314159265359" effort="23.7" velocity="30" />
+  </joint>
+  <link name="RR_thigh">
+    <inertial>
+      <origin xyz="-1.708e-05 0.0049689 -0.027327" rpy="0 0 0" />
+      <mass value="1.359" />
+      <inertia ixx="0.0079273" ixy="2.34E-06" ixz="-0.00011094" iyy="0.0079688" iyz="-0.00078386" izz="0.0020424" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RR_thigh.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 -0.016400 -0.100000000" rpy="0 0 0" />
+      <geometry>
+        <box size="0.055 0.048 0.200" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_thigh_joint" type="revolute">
+    <origin xyz="-0.0584285072982 -0.0838 0" rpy="0 0 0" />
+    <parent link="RR_hip" />
+    <child link="RR_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.047197551197" upper="2.094395102393" effort="23.7" velocity="30" />
+  </joint>
+  <link name="RR_calf">
+    <inertial>
+      <origin xyz="0.0086414 -0.0015601 -0.058129" rpy="0 0 0" />
+      <mass value="0.31797" />
+      <inertia ixx="0.0015219" ixy="2.66E-06" ixz="7.199E-05" iyy="0.0015424" iyz="-1.396E-05" izz="7.699E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RR_calf.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.64706 0.51765 0 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005 -0.002 -0.095" rpy="0 0 0" />
+      <geometry>
+        <box size="0.034 0.034 0.160" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_calf_joint" type="revolute">
+    <origin xyz="0 -0.0164 -0.2" rpy="0 0 0" />
+    <parent link="RR_thigh" />
+    <child link="RR_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.668084827524" upper="-0.427605666739" effort="23.7" velocity="30" />
+  </joint>
+  <link name="RR_foot">
+    <inertial>
+      <origin xyz="-0.0062214 0.00019183 -0.014384" rpy="0 0 0" />
+      <mass value="0.056" />
+      <inertia ixx="1.151E-05" ixy="-5E-08" ixz="1.1E-07" iyy="1.254E-05" iyz="-7E-08" izz="1.19E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RR_foot.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.60392 0.60392 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.005339 0.000190 -0.011735" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0238" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_foot_joint" type="fixed">
+    <origin xyz="-0.00460770111716 -0.00200000887168 -0.209393856061" rpy="0 0 0" />
+    <parent link="RR_calf" />
+    <child link="RR_foot" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RL_hip">
+    <inertial>
+      <origin xyz="-0.0545951072982 0.010966 -0.00010416" rpy="0 0 0" />
+      <mass value="0.58403" />
+      <inertia ixx="0.00038588" ixy="2.47E-06" ixz="-6.09E-06" iyy="0.00072518" iyz="-7.8E-07" izz="0.00045278" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.0584285072982 0.0301 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RL_hip.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RL_hip_joint" type="revolute">
+    <origin xyz="-0.141604411302 0.0500046814967 0.00650273944654" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="RL_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.314159265359" upper="1.186823891356" effort="23.7" velocity="30" />
+  </joint>
+  <link name="RL_thigh">
+    <inertial>
+      <origin xyz="-1.706e-05 -0.0049689 -0.027327" rpy="0 0 0" />
+      <mass value="1.359" />
+      <inertia ixx="0.0079273" ixy="-2.34E-06" ixz="-0.00011094" iyy="0.0079688" iyz="0.00078386" izz="0.0020424" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RL_thigh.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.64706 0.51765 0 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.016400 -0.100000000" rpy="0 0 0" />
+      <geometry>
+        <box size="0.055 0.048 0.200" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_thigh_joint" type="revolute">
+    <origin xyz="-0.0584285072982 0.0838 0" rpy="0 0 0" />
+    <parent link="RL_hip" />
+    <child link="RL_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.047197551197" upper="2.094395102393" effort="23.7" velocity="30" />
+  </joint>
+  <link name="RL_calf">
+    <inertial>
+      <origin xyz="0.0086414 -0.0024399 -0.058129" rpy="0 0 0" />
+      <mass value="0.31797" />
+      <inertia ixx="0.0015219" ixy="-2.66E-06" ixz="7.199E-05" iyy="0.0015424" iyz="1.396E-05" izz="7.699E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RL_calf.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005 -0.002 -0.095" rpy="0 0 0" />
+      <geometry>
+        <box size="0.034 0.034 0.160" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_calf_joint" type="revolute">
+    <origin xyz="0 0.0204 -0.2" rpy="0 0 0" />
+    <parent link="RL_thigh" />
+    <child link="RL_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.668084827524" upper="-0.427605666739" effort="23.7" velocity="30" />
+  </joint>
+  <link name="RL_foot">
+    <inertial>
+      <origin xyz="-0.0062214 -0.00019183 -0.014384" rpy="0 0 0" />
+      <mass value="0.056" />
+      <inertia ixx="1.151E-05" ixy="5E-08" ixz="1.1E-07" iyy="1.254E-05" iyz="7E-08" izz="1.19E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/RL_foot.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.005339 -0.000190 -0.011735" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0238" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_foot_joint" type="fixed">
+    <origin xyz="-0.00460770111716 -0.00199999112832 -0.209393856061" rpy="0 0 0" />
+    <parent link="RL_calf" />
+    <child link="RL_foot" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FR_hip">
+    <inertial>
+      <origin xyz="0.0547061072982 -0.010966 -5.822e-05" rpy="0 0 0" />
+      <mass value="0.58403" />
+      <inertia ixx="0.00039267" ixy="1.51E-06" ixz="-8E-07" iyy="0.00072567" iyz="3.9E-07" izz="0.00044649" />
+    </inertial>
+    <visual>
+      <origin xyz="0.0584285072982 -0.0301 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FR_hip.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FR_hip_joint" type="revolute">
+    <origin xyz="0.149595590444 -0.0499953185033 0.00650273944652" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="FR_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.186823891356" upper="0.314159265359" effort="23.7" velocity="30" />
+  </joint>
+  <link name="FR_thigh">
+    <inertial>
+      <origin xyz="-2.068e-05 0.0049687 -0.027332" rpy="0 0 0" />
+      <mass value="1.359" />
+      <inertia ixx="0.0079232" ixy="2.21E-06" ixz="-0.0001118" iyy="0.0079647" iyz="-0.00078359" izz="0.0020425" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FR_thigh.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 -0.016400 -0.100006615" rpy="0 0 0" />
+      <geometry>
+        <box size="0.055 0.048 0.200" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_thigh_joint" type="revolute">
+    <origin xyz="0.0584285072982 -0.0838 1.32307140592e-05" rpy="0 0 0" />
+    <parent link="FR_hip" />
+    <child link="FR_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.047197551197" upper="2.094395102393" effort="23.7" velocity="30" />
+  </joint>
+  <link name="FR_calf">
+    <inertial>
+      <origin xyz="0.0086398 -0.0015601 -0.058126" rpy="0 0 0" />
+      <mass value="0.31797" />
+      <inertia ixx="0.001522" ixy="2.65E-06" ixz="7.205E-05" iyy="0.0015425" iyz="-1.396E-05" izz="7.701E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FR_calf.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005 -0.002 -0.095" rpy="0 0 0" />
+      <geometry>
+        <box size="0.034 0.034 0.160" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_calf_joint" type="revolute">
+    <origin xyz="0 -0.0163999999983 -0.200013230714" rpy="0 0 0" />
+    <parent link="FR_thigh" />
+    <child link="FR_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.668084827524" upper="-0.427605666739" effort="23.7" velocity="30" />
+  </joint>
+  <link name="FR_foot">
+    <inertial>
+      <origin xyz="-0.0062214 0.00019183 -0.014384" rpy="0 0 0" />
+      <mass value="0.056" />
+      <inertia ixx="1.151E-05" ixy="-5E-08" ixz="1.1E-07" iyy="1.254E-05" iyz="-7E-08" izz="1.19E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FR_foot.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.60392 0.60392 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.005339 0.000190 -0.011735" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0238" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_foot_joint" type="fixed">
+    <origin xyz="-0.00469998644561 -0.00200000887169 -0.209354309133" rpy="0 0 0" />
+    <parent link="FR_calf" />
+    <child link="FR_foot" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FL_hip">
+    <inertial>
+      <origin xyz="0.0547062072982 0.010966 -5.816e-05" rpy="0 0 0" />
+      <mass value="0.58403" />
+      <inertia ixx="0.00039267" ixy="-1.51E-06" ixz="-8E-07" iyy="0.00072567" iyz="-3.9E-07" izz="0.00044649" />
+    </inertial>
+    <visual>
+      <origin xyz="0.0584285072982 0.0301 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FL_hip.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FL_hip_joint" type="revolute">
+    <origin xyz="0.149595590444 0.0500046814967 0.00650273944655" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="FL_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.314159265359" upper="1.186823891356" effort="23.7" velocity="30" />
+  </joint>
+  <link name="FL_thigh">
+    <inertial>
+      <origin xyz="-2.631e-05 -0.0049687 -0.027331" rpy="0 0 0" />
+      <mass value="1.359" />
+      <inertia ixx="0.0079232" ixy="-2.21E-06" ixz="-0.00011181" iyy="0.0079647" iyz="0.00078359" izz="0.0020425" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FL_thigh.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.016400 -0.100006017" rpy="0 0 0" />
+      <geometry>
+        <box size="0.055 0.048 0.200" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_thigh_joint" type="revolute">
+    <origin xyz="0.0584285072982 0.0838 1.20340963364e-05" rpy="0 0 0" />
+    <parent link="FL_hip" />
+    <child link="FL_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.047197551197" upper="2.094395102393" effort="23.7" velocity="30" />
+  </joint>
+  <link name="FL_calf">
+    <inertial>
+      <origin xyz="0.0086398 -0.0024399 -0.058126" rpy="0 0 0" />
+      <mass value="0.31797" />
+      <inertia ixx="0.001522" ixy="-2.65E-06" ixz="7.205E-05" iyy="0.0015425" iyz="1.396E-05" izz="7.701E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FL_calf.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005 -0.002 -0.095" rpy="0 0 0" />
+      <geometry>
+        <box size="0.034 0.034 0.160" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_calf_joint" type="revolute">
+    <origin xyz="0 0.0203999999983 -0.200012034096" rpy="0 0 0" />
+    <parent link="FL_thigh" />
+    <child link="FL_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.668084827524" upper="-0.427605666739" effort="23.7" velocity="30" />
+  </joint>
+  <link name="FL_foot">
+    <inertial>
+      <origin xyz="-0.0062214 -0.00019183 -0.014384" rpy="0 0 0" />
+      <mass value="0.056" />
+      <inertia ixx="1.151E-05" ixy="5E-08" ixz="1.1E-07" iyy="1.254E-05" iyz="7E-08" izz="1.19E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 3.14159265358979" />
+      <geometry>
+        <mesh filename="package://gogowblwbl/meshes/FL_foot.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.005339 -0.000190 -0.011735" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.0238" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_foot_joint" type="fixed">
+    <origin xyz="-0.00469998644561 -0.00199999112832 -0.209354309133" rpy="0 0 0" />
+    <parent link="FL_calf" />
+    <child link="FL_foot" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="d435_mount" />
+  <joint name="d435_mount_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="d435_mount" />
+    <origin xyz="0.33705 0 0.08736" rpy="0 0.349065850399 0" />
+  </joint>
+  <link name="mid360_mount" />
+  <joint name="mid360_mount_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="mid360_mount" />
+    <origin xyz="0.297 0 -0.0112" rpy="3.141592653590 0 0" />
+  </joint>
+</robot>

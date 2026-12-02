@@ -1,0 +1,228 @@
+{
+  "target_mjcf": "resources/robots/gogowblwbl/xml/gogowblwbl.xml",
+  "target_mjcf_sha256": "9f093f3dfbb68ba52efe5bde6c6486854dafca5d7f30a2ce14d3ba70dadab272",
+  "params": {
+    "scale_xyz": [
+      1.21,
+      0.65,
+      1.21
+    ],
+    "time_stretch": 1.1,
+    "min_width_m": 0.145,
+    "target_joint_order": [
+      "RR",
+      "RL",
+      "FR",
+      "FL"
+    ]
+  },
+  "amp_loader_check": {
+    "num_motions": 4,
+    "observation_dim": 30,
+    "trajectory_lens_s": [
+      11.0,
+      11.0,
+      11.0,
+      11.0
+    ]
+  },
+  "dual_scene_xml": "/tmp/gogowblwbl-wmp-review/dual_scene.xml",
+  "clips": [
+    {
+      "clip": "trot1",
+      "frames": 551,
+      "duration_s": 11.0,
+      "root_displacement_xy_m": [
+        4.7399338483810425,
+        0.15578039169311522
+      ],
+      "mean_lin_vel_x_m_s": 0.43132338482611343,
+      "root_z_range_m": [
+        0.29293579021074495,
+        0.31478394668423754
+      ],
+      "target_foot_fit_p95_mm": 6.342041982892137,
+      "target_foot_fit_max_mm": 9.135168037963151,
+      "sole_min_m": 0.0009999999999999315,
+      "below_floor_frames": 0,
+      "swing_max_clearance_cm": 12.213174144241066,
+      "swing_p95_clearance_cm": 10.290688588401578,
+      "dominant_gait_freq_hz": 0.9981851179673321,
+      "airborne_frames_gt2cm": 0,
+      "airborne_peak_clearance_cm": 0.12051121713511082,
+      "airborne_median_az_m_s2": null,
+      "stance_foot_slip_mean_m_s": 0.06773241584173259,
+      "knee_range_rad": [
+        -2.232498653988395,
+        -1.3134441854916823
+      ],
+      "joint_limit_margin_rad": {
+        "hip": 0.25913481069478755,
+        "thigh": 0.7274663123977463,
+        "calf": 0.4355861735356048
+      },
+      "joint_vel_p99_rad_s": 5.563321516545637,
+      "joint_vel_max_rad_s": 7.240798241695279,
+      "self_collision_frames": 0,
+      "source_a1_com_offset_mean_m": [
+        0.012731,
+        0.002186,
+        0.000515
+      ],
+      "source_a1_com_offset_std_m": 1.7850133337308584e-08,
+      "source_a1_sole_min_m": -0.00019662566101593879,
+      "source_a1_airborne_frames_gt2cm": 0,
+      "source_a1_airborne_peak_m": -1.6843055511899657e-05,
+      "source_file": "/home/qyw/WMP/datasets/mocap_motions/trot1.txt",
+      "source_sha256": "ba3667e7ce9b68a663478d557e7d65b7a035084e28bf9a12fad5a2261a322769",
+      "output_sha256": "ac549ebb3f8fc9e69b6da71e721724183ea002e141c00282c21dc988067b08b5"
+    },
+    {
+      "clip": "trot2",
+      "frames": 551,
+      "duration_s": 11.0,
+      "root_displacement_xy_m": [
+        9.646273045539855,
+        -0.06337701797485351
+      ],
+      "mean_lin_vel_x_m_s": 0.8772372846188093,
+      "root_z_range_m": [
+        0.2941021148479548,
+        0.30493922395526984
+      ],
+      "target_foot_fit_p95_mm": 2.9295330748130324,
+      "target_foot_fit_max_mm": 3.9564970945404334,
+      "sole_min_m": 0.000999999999999987,
+      "below_floor_frames": 0,
+      "swing_max_clearance_cm": 14.738311698156148,
+      "swing_p95_clearance_cm": 12.288736201363976,
+      "dominant_gait_freq_hz": 1.5426497277676952,
+      "airborne_frames_gt2cm": 0,
+      "airborne_peak_clearance_cm": 0.10683387004182948,
+      "airborne_median_az_m_s2": null,
+      "stance_foot_slip_mean_m_s": 0.12421216622030014,
+      "knee_range_rad": [
+        -2.343217388286167,
+        -1.3146095220891225
+      ],
+      "joint_limit_margin_rad": {
+        "hip": 0.2718132221583417,
+        "thigh": 0.7079851023373651,
+        "calf": 0.324867439237833
+      },
+      "joint_vel_p99_rad_s": 9.068770743767189,
+      "joint_vel_max_rad_s": 10.019975791079016,
+      "self_collision_frames": 0,
+      "source_a1_com_offset_mean_m": [
+        0.012731,
+        0.002186,
+        0.000515
+      ],
+      "source_a1_com_offset_std_m": 1.7478884440651477e-08,
+      "source_a1_sole_min_m": -0.00015727991496025315,
+      "source_a1_airborne_frames_gt2cm": 0,
+      "source_a1_airborne_peak_m": -1.8059224026822224e-05,
+      "source_file": "/home/qyw/WMP/datasets/mocap_motions/trot2.txt",
+      "source_sha256": "99d567f5c0b1dcb6c3e10310edddf2c8bbfb7d8560a2c0a672d613114dc5fafc",
+      "output_sha256": "39c979a027d4439c39456da7489559d7a86b5f7c7743ca0329205046e1905655"
+    },
+    {
+      "clip": "hop1",
+      "frames": 551,
+      "duration_s": 11.0,
+      "root_displacement_xy_m": [
+        9.352465720176696,
+        1.7199523591995238
+      ],
+      "mean_lin_vel_x_m_s": 0.8575133774865469,
+      "root_z_range_m": [
+        0.2578607450347503,
+        0.41019345488085707
+      ],
+      "target_foot_fit_p95_mm": 20.245146555640318,
+      "target_foot_fit_max_mm": 22.00782047908148,
+      "sole_min_m": 0.000999999999999987,
+      "below_floor_frames": 0,
+      "swing_max_clearance_cm": 6.522922513128974,
+      "swing_p95_clearance_cm": 5.315871014983988,
+      "dominant_gait_freq_hz": 1.9963702359346642,
+      "airborne_frames_gt2cm": 144,
+      "airborne_peak_clearance_cm": 5.160357743704093,
+      "airborne_median_az_m_s2": -9.534301473353711,
+      "stance_foot_slip_mean_m_s": 0.14282709369360252,
+      "knee_range_rad": [
+        -2.0461371649330284,
+        -0.8500010000000001
+      ],
+      "joint_limit_margin_rad": {
+        "hip": 0.20438239322198742,
+        "thigh": 0.7450214772627781,
+        "calf": 0.4223953332610001
+      },
+      "joint_vel_p99_rad_s": 10.11553095299368,
+      "joint_vel_max_rad_s": 13.300815268629274,
+      "self_collision_frames": 0,
+      "source_a1_com_offset_mean_m": [
+        0.012731,
+        0.002186,
+        0.000515
+      ],
+      "source_a1_com_offset_std_m": 1.7687009292876095e-08,
+      "source_a1_sole_min_m": -0.00023189946816566318,
+      "source_a1_airborne_frames_gt2cm": 114,
+      "source_a1_airborne_peak_m": 0.0440045675911723,
+      "source_file": "/home/qyw/WMP/datasets/mocap_motions/hop1.txt",
+      "source_sha256": "63243064f853651f1f517fb090809c9f808367541915551b68a2fb133d82c4f2",
+      "output_sha256": "cbf73c85e136fbaeb353527f26b1cdad71f91f697d04f9d6526ff7cda40c576e"
+    },
+    {
+      "clip": "hop2",
+      "frames": 551,
+      "duration_s": 11.0,
+      "root_displacement_xy_m": [
+        11.548625020980834,
+        2.4492940711975097
+      ],
+      "mean_lin_vel_x_m_s": 1.066948947502713,
+      "root_z_range_m": [
+        0.2612557179952263,
+        0.4259890016500584
+      ],
+      "target_foot_fit_p95_mm": 21.6355935795422,
+      "target_foot_fit_max_mm": 23.60666418643838,
+      "sole_min_m": 0.0009999999999999593,
+      "below_floor_frames": 0,
+      "swing_max_clearance_cm": 8.235138693845343,
+      "swing_p95_clearance_cm": 7.22136786745355,
+      "dominant_gait_freq_hz": 2.087114337568058,
+      "airborne_frames_gt2cm": 199,
+      "airborne_peak_clearance_cm": 6.809431084092539,
+      "airborne_median_az_m_s2": -9.706769678027582,
+      "stance_foot_slip_mean_m_s": 0.15967505555620193,
+      "knee_range_rad": [
+        -2.024804253340243,
+        -0.8500010000000001
+      ],
+      "joint_limit_margin_rad": {
+        "hip": 0.19724999956259814,
+        "thigh": 0.775023877767212,
+        "calf": 0.4223953332610001
+      },
+      "joint_vel_p99_rad_s": 11.342300626564569,
+      "joint_vel_max_rad_s": 15.21953637365775,
+      "self_collision_frames": 0,
+      "source_a1_com_offset_mean_m": [
+        0.012731,
+        0.002186,
+        0.000515
+      ],
+      "source_a1_com_offset_std_m": 1.768628334131336e-08,
+      "source_a1_sole_min_m": -0.00022409684662190107,
+      "source_a1_airborne_frames_gt2cm": 160,
+      "source_a1_airborne_peak_m": 0.05808678341623881,
+      "source_file": "/home/qyw/WMP/datasets/mocap_motions/hop2.txt",
+      "source_sha256": "49b643df5afd13a54c056a12c36838e240e3a4f332b82a077a56f3e9717931af",
+      "output_sha256": "346d0217595dbc7bdbbda7911cf4d232c4a2298ce5886a12f93d0d1f24a81684"
+    }
+  ]
+}

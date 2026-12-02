@@ -8,7 +8,7 @@ from isaaclab.envs import DirectRLEnvCfg
 from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.utils import configclass
-from .config import ROOT, asset_contract
+from .config import ROOT, asset_contract, prepare_urdf
 
 @configclass
 class WMPEnvCfg(DirectRLEnvCfg):
@@ -50,7 +50,7 @@ def make_env_cfg(legacy, stage=3, device='cuda:0'):
     q=legacy.init_state.rot
     c.robot=ArticulationCfg(
         prim_path='/World/envs/env_.*/Robot',
-        spawn=sim_utils.UrdfFileCfg(asset_path=str(path),
+        spawn=sim_utils.UrdfFileCfg(asset_path=str(prepare_urdf(path)),
             usd_dir=str(ROOT/'isaaclab_migration/.cache'/(path.stem+'_instanced')),
             make_instanceable=True,fix_base=legacy.asset.fix_base_link,merge_fixed_joints=legacy.asset.collapse_fixed_joints,
             root_link_name=root_link,activate_contact_sensors=True,

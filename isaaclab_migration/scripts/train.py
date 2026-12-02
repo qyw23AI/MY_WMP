@@ -6,6 +6,8 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT)); sys.path.insert(0,str(ROOT/'isaaclab_migration'))
 from isaaclab.app import AppLauncher
 parser=argparse.ArgumentParser()
+parser.add_argument('--task',type=str,default='a1_amp',help='Registered task name from legacy/')
+parser.add_argument('--list_tasks',action='store_true',help='List available tasks registered in legacy/ and exit')
 parser.add_argument('--camera_backend',choices=['raycast','rtx'],default='raycast')
 parser.add_argument('--num_envs',type=int,default=128)
 parser.add_argument('--camera_envs',type=int,default=None,help='Depth cameras: competition defaults to 25%% of environments, legacy profiles to all')
@@ -33,7 +35,7 @@ parser.add_argument('--video_steps',type=int,default=1000)
 parser.add_argument('--video_smoke',action='store_true')
 parser.add_argument('--record_course_videos',action='store_true',help='Record six course clips from the loaded checkpoint, then exit without training')
 parser.add_argument('--record_round',type=int,default=None,help='Cumulative training round label for --record_course_videos')
-parser.add_argument('--log_dir',type=Path,default=ROOT/'isaaclab_migration/logs/a1_wmp')
+parser.add_argument('--log_dir',type=Path,default=None)
 parser.add_argument('--capture_dir',type=Path)
 parser.add_argument('--capture_every_steps',type=int,default=20)
 parser.add_argument('--capture_fps',type=int,default=0,help='Capture at real simulation-time FPS (50 Hz control loop); overrides capture interval')
@@ -49,6 +51,12 @@ parser.add_argument('--require_wm_updates',action='store_true')
 parser.add_argument('--seconds',type=float,default=30.,help='Playback wall seconds; zero runs until window closes')
 parser.add_argument('--play_steps',type=int,default=0,help='Playback control steps; overrides wall seconds when positive')
 AppLauncher.add_app_launcher_args(parser); args=parser.parse_args(); args.enable_cameras=args.camera_backend=='rtx'
+if args.list_tasks:
+    from legacy import list_tasks
+    print('\n'.join(list_tasks()))
+    raise SystemExit(0)
+if args.log_dir is None:
+    args.log_dir=ROOT/'isaaclab_migration/logs'/('a1_wmp' if args.task=='a1_amp' else args.task)
 if args.episode_seconds is None:
     args.episode_seconds=20.
 if args.episode_seconds<=0:parser.error('--episode_seconds must be positive')
@@ -87,12 +95,13 @@ print('KIT_BACKGROUND_SETTINGS',{
 try:
     import numpy as np,torch,random
     torch.set_num_threads(8); torch.manual_seed(1); np.random.seed(1); random.seed(1)
-    from wmp_lab.a1_config import A1AMPCfg,A1AMPCfgPPO
+    from legacy import load_task_config,resolve_motion_files
     from wmp_lab.config import class_to_dict,scale_reward_schedule
     from wmp_lab.env_cfg import make_env_cfg
     from wmp_lab.env import WMPEnv,Adapter
     from wmp_lab.runner import Runner
-    cfg=A1AMPCfg(); cfg.env.num_envs=args.num_envs; cfg.depth.camera_num_envs=args.camera_envs; cfg.env.episode_length_s=args.episode_seconds
+    cfg,train_cfg_obj=load_task_config(args.task)
+    cfg.env.num_envs=args.num_envs; cfg.depth.camera_num_envs=args.camera_envs; cfg.env.episode_length_s=args.episode_seconds
     # Keep all paper terrain rows and columns; reduce only the outer border.
     cfg.terrain.num_rows=10; cfg.terrain.num_cols=20; cfg.terrain.border_size=5.
     cfg.terrain.mesh_type='plane' if args.terrain=='plane' else 'trimesh'
@@ -121,9 +130,10 @@ try:
     if args.fixed_forward_speed is not None and getattr(cfg.terrain,'competition',False):
         cfg.terrain.competition_speed=(args.fixed_forward_speed,args.fixed_forward_speed)
     cfg.rewards.reward_curriculum_schedule=scale_reward_schedule(cfg.rewards.reward_curriculum_schedule,args.reward_schedule_scale)
-    train=class_to_dict(A1AMPCfgPPO()); train['runner']['num_steps_per_env']=args.rollout_steps
+    train=class_to_dict(train_cfg_obj); train['runner']['num_steps_per_env']=args.rollout_steps
     train['runner']['amp_num_preload_transitions']=args.amp_preload
-    train['runner']['amp_motion_files']=[str(p) for p in (ROOT/'datasets/mocap_motions').glob('*.txt')]
+    motion_files=train['runner'].get('amp_motion_files') or getattr(cfg.env,'amp_motion_files',[])
+    train['runner']['amp_motion_files']=resolve_motion_files(motion_files) or [str(p) for p in (ROOT/'datasets/mocap_motions').glob('*.txt')]
     train['runner']['save_interval']=args.save_interval; train['algorithm']['amp_replay_buffer_size']=args.amp_replay_size
     train['depth_predictor'].update(training_iters=args.depth_iters,batch_size=args.depth_batch)
     if args.checkpoint:
